@@ -17,6 +17,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [joinCode, setJoinCode] = useState('');
+  const [createPin, setCreatePin] = useState('');
+  const [askPin, setAskPin] = useState(false);
 
   const loadRooms = useCallback(async () => {
     let list = await api.myRooms();
@@ -56,7 +58,7 @@ export default function App() {
     setBusy(true); setError('');
     try { await fn(); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   };
-  const create = () => run(async () => enter(await api.createRoom()));
+  const create = (e: React.FormEvent) => { e.preventDefault(); void run(async () => { const pin = createPin; setCreatePin(''); enter(await api.createRoom(pin)); setAskPin(false); }); };
   const join = (e: React.FormEvent) => { e.preventDefault(); void run(async () => enter(await api.joinRoom(joinCode))); };
   const leaveLobby = async () => { setCurrent(null); try { await loadRooms(); } catch (e) { setError(errText(e)); } };
   const signOut = async () => { await supabase!.auth.signOut(); setCurrent(null); setReady(false); location.reload(); };
@@ -72,8 +74,12 @@ export default function App() {
     <section className="welcome-strip"><div><span className="eyebrow">MESA PRIVADA</span><h1>S&D Poker</h1><p>Quien crea la mesa es Señor. Quien entra con el código es Delilah.</p></div></section>
     <Tally />
     <section className="lobby-grid">
-      <article className="panel"><div className="panel-icon"><Plus /></div><span className="eyebrow">NUEVA PARTIDA</span><h2>Crear una mesa</h2><p>Abre una sala privada (asiento Señor) y comparte el código.</p>
-        <button className="primary-btn" onClick={create} disabled={busy}><Plus size={17} /> CREAR MESA</button></article>
+      <article className="panel"><div className="panel-icon"><Plus /></div><span className="eyebrow">NUEVA PARTIDA</span><h2>Crear una mesa</h2><p>Abre una sala privada (asiento Señor) y comparte el código. Requiere el PIN.</p>
+        {askPin
+          ? <form onSubmit={create} className="join-form"><input type="password" inputMode="numeric" autoComplete="off" autoFocus value={createPin} onChange={(e) => setCreatePin(e.target.value)} placeholder="PIN" maxLength={32} aria-label="PIN de la mesa" />
+              <button className="primary-btn" disabled={busy || !createPin}><Plus size={17} /> CONFIRMAR</button>
+              <button type="button" className="act" onClick={() => { setAskPin(false); setCreatePin(''); }}>CANCELAR</button></form>
+          : <button className="primary-btn" onClick={() => setAskPin(true)} disabled={busy}><Plus size={17} /> CREAR MESA</button>}</article>
       <article className="panel"><div className="panel-icon red"><LogIn /></div><span className="eyebrow">UNIRSE</span><h2>Entrar a una mesa</h2><p>Introduce el código de invitación (asiento Delilah).</p>
         <form onSubmit={join} className="join-form"><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="CÓDIGO" maxLength={6} aria-label="Código de sala" />
           <button className="primary-btn" disabled={busy || joinCode.trim().length < 6}><LogIn size={17} /> ENTRAR</button></form></article>

@@ -24,7 +24,7 @@ const cleanup = async () => { try { await browser?.close(); } catch {} server?.c
 sh(['rm', '-f', NAME]);
 if (sh(['run', '-d', '--name', NAME, '-p', `${PG_PORT}:5432`, '-e', 'POSTGRES_PASSWORD=test', 'postgres:16-alpine']).status) throw new Error('docker run');
 for (let i = 0; i < 40; i++) { if (sh(['exec', NAME, 'psql', '-U', 'postgres', '-c', 'select 1']).status === 0) break; await new Promise((r) => setTimeout(r, 500)); }
-for (const f of ['tests/db/00_setup.sql', 'supabase/migrations/20261216000000_cdp_poker_engine.sql', 'supabase/migrations/20261217000000_cdp_global_tally.sql', 'supabase/migrations/20261218000000_cdp_tally_pin.sql']) {
+for (const f of ['tests/db/00_setup.sql', 'supabase/migrations/20261216000000_cdp_poker_engine.sql', 'supabase/migrations/20261217000000_cdp_global_tally.sql', 'supabase/migrations/20261218000000_cdp_tally_pin.sql', 'supabase/migrations/20261219000000_cdp_create_room_pin.sql', 'supabase/migrations/20261220000000_cdp_tally_hands.sql']) {
   const r = sh(['exec', '-i', NAME, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], readFileSync(join(root, f), 'utf8'));
   if (r.status) { console.error(r.stderr); await cleanup(); process.exit(1); }
 }
@@ -99,10 +99,10 @@ try {
   const pinHtml = await pa.content();
   expect(!pinHtml.includes('2468') && !/[0-9a-f]{64}/.test(pinHtml), 'el HTML de la página no contiene el PIN ni ningún hash');
   await pa.getByRole('button', { name: /EDITAR PAGADAS/ }).click();
-  await pa.getByLabel('PIN').fill('0000'); await pa.getByRole('button', { name: /DESBLOQUEAR/ }).click();
+  await pa.getByLabel('PIN', { exact: true }).fill('0000'); await pa.getByRole('button', { name: /DESBLOQUEAR/ }).click();
   await pa.getByText('PIN incorrecto.').waitFor(); ok('PIN incorrecto → mensaje y sigue bloqueado');
   expect((await pa.getByRole('button', { name: /Sumar un pago/ }).count()) === 0, 'tras PIN incorrecto siguen sin aparecer los botones');
-  await pa.getByLabel('PIN').fill('2468'); await pa.getByRole('button', { name: /DESBLOQUEAR/ }).click();
+  await pa.getByLabel('PIN', { exact: true }).fill('2468'); await pa.getByRole('button', { name: /DESBLOQUEAR/ }).click();
   await pa.getByRole('button', { name: 'Sumar un pago de Señor' }).click(); await pa.waitForTimeout(400);
   expect((await pa.locator('.tally-row').first().innerText()).includes('Pagó 1 de 0'), 'con PIN correcto: +1 a Señor se guarda');
   await pa.getByRole('button', { name: 'Sumar un pago de Delilah' }).click(); await pa.getByRole('button', { name: 'Quitar un pago de Delilah' }).click(); await pa.waitForTimeout(400);
@@ -114,6 +114,14 @@ try {
   await pa.getByRole('button', { name: /CREAR MESA/ }).waitFor();
   await pa.screenshot({ path: join(shots, '01-lobby.png') }); await noOverflow(pa, 'lobby');
   await pa.getByRole('button', { name: /CREAR MESA/ }).click();
+  await pa.getByRole('button', { name: /CANCELAR/ }).click();
+  expect((await pa.getByLabel('PIN de la mesa').count()) === 0 && (await pa.locator('.code-pill').count()) === 0, 'cancelar no crea mesa');
+  await pa.getByRole('button', { name: /CREAR MESA/ }).click();
+  expect(await pa.getByRole('button', { name: /CONFIRMAR/ }).isDisabled(), 'sin PIN no se puede confirmar');
+  await pa.getByLabel('PIN de la mesa').fill('0000'); await pa.getByRole('button', { name: /CONFIRMAR/ }).click();
+  await pa.getByText('PIN incorrecto.').waitFor();
+  expect((await pa.locator('.code-pill').count()) === 0, 'PIN incorrecto no crea mesa');
+  await pa.getByLabel('PIN de la mesa').fill('2468'); await pa.getByRole('button', { name: /CONFIRMAR/ }).click();
   await pa.locator('.code-pill span').waitFor();
   const code = (await pa.locator('.code-pill span').innerText()).trim();
   expect(/^[A-Z2-9]{6}$/.test(code), `crear sala muestra código válido (${code.length} caracteres)`);

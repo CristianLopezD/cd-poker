@@ -51,7 +51,7 @@ declare v_room uuid; v_code text; i int; h record; hole text[]; allc text[]; bad
 begin
   for i in 1..40 loop
     delete from cdp.rooms where creator = t.u(1);
-    perform t.as_user(t.u(1)); select (public.cdp_create_room()->>'room_id')::uuid into v_room;
+    perform t.as_user(t.u(1)); select (public.cdp_create_room('2468')->>'room_id')::uuid into v_room;
     select code into v_code from cdp.rooms where id = v_room;
     perform t.as_user(t.u(2)); perform public.cdp_join_room(v_code);
     perform t.as_user(t.u(1)); perform public.cdp_ready(v_room);
@@ -128,7 +128,7 @@ begin
   perform t.as_user(t.u(1)); perform public.cdp_act(ra, 'call', null, aid);
   -- segunda sala con otros usuarios (3 y 4)
   declare r jsonb; code text; begin
-    perform t.as_user(t.u(3)); r := public.cdp_create_room(); rb := (r->>'room_id')::uuid; code := r->>'code';
+    perform t.as_user(t.u(3)); r := public.cdp_create_room('2468'); rb := (r->>'room_id')::uuid; code := r->>'code';
     perform t.as_user(t.u(4)); perform public.cdp_join_room(code);
     perform t.as_user(t.u(3)); perform public.cdp_ready(rb);
     perform t.as_user(t.u(4)); perform public.cdp_ready(rb);

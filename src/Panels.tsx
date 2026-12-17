@@ -130,7 +130,7 @@ export function Tally({ tick = 0 }: { tick?: number }) {
     <h2>{t.played} {t.played === 1 ? 'partida jugada' : 'partidas jugadas'}</h2>
     {t.seats.map((s) => <div className="tally-row" key={s.seat}>
       <b>{s.name}</b>
-      <div className="tally-info"><span>Ganó <b>{s.won}</b></span><span>Pagó <b>{s.paid}</b> de {s.lost} perdidas</span></div>
+      <div className="tally-info"><span>Jugó <b>{s.played}</b> · Ganó <b>{s.won}</b> · Perdió <b>{s.lost}</b>{s.ties > 0 && <> · Empató <b>{s.ties}</b></>}</span><span>Pagó <b>{s.paid}</b> de {s.lost} perdidas</span></div>
       {pin && <div className="stepper">
         <button aria-label={`Quitar un pago de ${s.name}`} disabled={busy || s.paid === 0} onClick={() => adjust(s.seat, -1)}>−</button>
         <button aria-label={`Sumar un pago de ${s.name}`} disabled={busy} onClick={() => adjust(s.seat, 1)}>+</button>

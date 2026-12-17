@@ -89,7 +89,7 @@ console.log('✓ concurrencia C2b: A y B simultáneos → B solo actúa tras A (
 // C3: ambos "listos" a la vez → una sola mano repartida
 for (let i = 0; i < 10; i++) {
   q('delete from cdp.rooms where creator = t.u(1)');
-  const out = q(`${as(1, "select public.cdp_create_room()->>'code'")}`);
+  const out = q(`${as(1, "select public.cdp_create_room('2468')->>'code'")}`);
   const room = q(`select id from cdp.rooms where code='${out}'`);
   q(as(2, `select public.cdp_join_room('${out}')`));
   const rs = await Promise.all([1, 2].map((n) => conn(as(n, `select public.cdp_ready('${room}')::text;`))));
@@ -102,7 +102,7 @@ console.log('✓ concurrencia C3: ready simultáneo → una sola mano y un solo 
 // C4: dos usuarios se unen a la vez → solo uno ocupa el asiento 2
 for (let i = 0; i < 10; i++) {
   q('delete from cdp.rooms where creator = t.u(1)');
-  const code = q(as(1, "select public.cdp_create_room()->>'code'"));
+  const code = q(as(1, "select public.cdp_create_room('2468')->>'code'"));
   const rs = await Promise.all([2, 3].map((n) => conn(as(n, `select public.cdp_join_room('${code}')::text;`))));
   check(rs.filter((r) => r.ok).length === 1 && rs.some((r) => r.err.includes('ROOM_FULL')), `C4 ronda ${i}: ${rs.map((r) => r.ok + r.err)}`);
   check(q(`select count(*) from cdp.members m join cdp.rooms r on r.id=m.room_id where r.code='${code}'`) === '2', `C4 ronda ${i}: miembros incorrectos`);

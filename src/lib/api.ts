@@ -24,7 +24,7 @@ export type RoomRef = { room_id: string; code: string; seat: Seat; recovery_toke
 export type MyRoom = { room_id: string; code: string; seat: Seat; members: number };
 export type ChatMsg = { id: number; seat: Seat; mine: boolean; body: string; created_at: string };
 export type RankRow = { seat: Seat; name: string; played: number; won: number; lost: number; ties: number; chips_net: number; win_pct: number };
-export type Tally = { played: number; seats: { seat: Seat; name: string; won: number; lost: number; paid: number }[] };
+export type Tally = { played: number; seats: { seat: Seat; name: string; won: number; lost: number; ties: number; played: number; paid: number }[] };
 export type HistoryItem = {
   hand_no: number; finished_at: string; dealer: Seat; board: string[]; result: HandResult;
   actions: { seat: Seat; street: string; action: string; amount: number }[];
@@ -74,7 +74,7 @@ export const newId = (): string => {
 };
 
 export const api = {
-  createRoom: () => rpc<RoomRef>('cdp_create_room'),
+  createRoom: async (pin: string) => orThrow(await rpc<RoomRef | { error: string }>('cdp_create_room', { p_pin: pin })),
   joinRoom: async (code: string) => orThrow(await rpc<RoomRef | { error: string }>('cdp_join_room', { p_code: code })),
   recover: async (code: string, seat: Seat, token: string) =>
     orThrow(await rpc<RoomRef | { error: string }>('cdp_recover_seat', { p_code: code, p_seat: seat, p_token: token })),

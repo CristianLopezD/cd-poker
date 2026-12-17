@@ -1,3 +1,5 @@
+-- PIN de prueba 2468 (el real nunca está en el repositorio)
+insert into cdp.config values ('tally_pin_sha256', cdp.hash_token('2468')) on conflict (key) do update set value = excluded.value;
 -- Flujo de juego, reglas de apuesta, all-in, empate, idempotencia, seguridad y recuperación.
 create or replace function t.u(n int) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -20,7 +22,7 @@ declare v_room uuid; v_code text; h uuid; b text[] := string_to_array(p_board, '
 begin
   delete from cdp.rooms where creator = t.u(1);
   perform t.as_user(t.u(1));
-  select (public.cdp_create_room()->>'room_id')::uuid into v_room;
+  select (public.cdp_create_room('2468')->>'room_id')::uuid into v_room;
   select code into v_code from cdp.rooms where id = v_room;
   perform t.as_user(t.u(2)); perform public.cdp_join_room(v_code);
   update cdp.members set stack = p_stack1 where room_id = v_room and seat = 1;
@@ -42,7 +44,7 @@ create or replace function t.stacks(p_room uuid) returns int[] language sql as
 do $$
 declare r jsonb; v_room uuid; v_code text; e text;
 begin
-  perform t.as_user(t.u(1)); r := public.cdp_create_room();
+  perform t.as_user(t.u(1)); r := public.cdp_create_room('2468');
   perform t.check((r->>'seat')::int = 1, 'creador ocupa asiento 1 (Señor)');
   perform t.check(length(r->>'recovery_token') = 64, 'token de recuperación entregado una vez');
   perform t.check(not exists (select 1 from cdp.members where recovery_hash = r->>'recovery_token'), 'el token no se guarda en claro');
@@ -68,7 +70,7 @@ end $$;
 
 -- ── Permisos a nivel de rol (RLS/grants) ──
 do $$ declare v_room uuid; begin
-  perform t.as_user(t.u(1)); select (public.cdp_create_room()->>'room_id')::uuid into v_room;
+  perform t.as_user(t.u(1)); select (public.cdp_create_room('2468')->>'room_id')::uuid into v_room;
   perform set_config('t.room', v_room::text, false);
 end $$;
 set role authenticated;
@@ -84,7 +86,7 @@ select t.check((select count(*) from public.cdp_room_events) >= 1, 'miembro ve s
 select t.as_user(t.u(9));
 select t.check((select count(*) from public.cdp_room_events) = 0, 'ajeno no ve señales de otras salas (RLS negativa)');
 set role anon;
-select t.check(t.err_of('select public.cdp_create_room()') like 'permission denied%', 'anon sin acceso a RPC');
+select t.check(t.err_of('select public.cdp_create_room(''2468'')') like 'permission denied%', 'anon sin acceso a RPC');
 select t.check(t.err_of('select * from public.cdp_room_events') like 'permission denied%', 'anon sin acceso a eventos');
 reset role;
 
@@ -205,7 +207,7 @@ end $$;
 do $$
 declare v_room uuid; r jsonb; v_code text; tok text; tok2 text; e text;
 begin
-  perform t.as_user(t.u(1)); r := public.cdp_create_room(); v_room := (r->>'room_id')::uuid; v_code := r->>'code'; tok := r->>'recovery_token';
+  perform t.as_user(t.u(1)); r := public.cdp_create_room('2468'); v_room := (r->>'room_id')::uuid; v_code := r->>'code'; tok := r->>'recovery_token';
   perform t.as_user(t.u(2)); perform public.cdp_join_room(v_code);
   perform t.as_user(t.u(7));
   perform t.check(public.cdp_recover_seat(v_code, 1, repeat('0', 64))->>'error' = 'RECOVERY_FAILED', 'token falso no recupera asiento');
