@@ -1,4 +1,4 @@
-# C&D Poker
+# S&D Poker
 
 Mesa privada de Texas Hold'em para dos personas (**Señor** y **Delilah**), con fichas virtuales. Sin dinero real.
 

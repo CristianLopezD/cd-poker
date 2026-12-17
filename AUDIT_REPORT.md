@@ -1,4 +1,4 @@
-# C&D Poker — Informe de auditoría (fase 2)
+# S&D Poker — Informe de auditoría (fase 2)
 
 Alcance: migración `20261216000000_cdp_poker_engine.sql`, RPC `cdp_*`, permisos, motor heads-up, concurrencia e interfaz. Sin despliegue. Los hallazgos corregidos se reverificaron con las pruebas indicadas.
 

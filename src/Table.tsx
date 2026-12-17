@@ -50,7 +50,7 @@ export default function Table({ s, busy, onReady, onAct, onNewGame }: {
 
   return <>
     <div className="poker-table-wrap"><div className="poker-table">
-      <div className="table-ornament">C&D</div>
+      <div className="table-ornament">S&D</div>
       <div className="table-center">
         <span className="eyebrow">{h ? `MANO ${h.no} · ${STREET[h.street]}` : "TEXAS HOLD'EM"}</span>
         <div className="community-cards">{[0, 1, 2, 3, 4].map((i) => board[i] ? <Card key={i} c={board[i]} /> : <span key={i} className="pcard empty" />)}</div>

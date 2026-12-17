@@ -1,4 +1,4 @@
--- C&D Poker — motor Texas Hold'em heads-up (aditivo, no destructivo)
+-- S&D Poker — motor Texas Hold'em heads-up (aditivo, no destructivo)
 -- Esquema privado `cdp` (no expuesto por la API) + RPC públicas `cdp_*`.
 -- No toca las tablas/RPC heredadas (players, poker_rooms, room_members, games, ...).
 -- Idempotente: se puede ejecutar varias veces.

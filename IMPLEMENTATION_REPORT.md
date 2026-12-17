@@ -1,4 +1,4 @@
-# C&D Poker — Informe de implementación
+# S&D Poker — Informe de implementación
 
 **Resumen honesto:** el código, la migración y las pruebas están terminados y auditados (fase 2) contra un Postgres 16 local. **Nada se aplicó ni se desplegó en Supabase ni en un hosting**, porque el entorno no tenía credenciales, CLI de Supabase, `.env` ni CLI de despliegue. La interfaz no se ha probado contra un Supabase real ni en un navegador.
 

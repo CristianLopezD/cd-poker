@@ -1,4 +1,4 @@
-# C&D Poker — Informe de finalización
+# S&D Poker — Informe de finalización
 
 ## Estado en una línea
 La aplicación está **terminada y probada en local**, pero **no está conectada a Supabase ni publicada**. Falta lo que solo tú puedes dar: la clave Publishable y una cuenta de hosting.

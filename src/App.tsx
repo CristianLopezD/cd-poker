@@ -69,7 +69,7 @@ export default function App() {
 
   return <main className="app-shell">
     <header className="topbar"><Brand /><div className="top-actions"><button className="icon-btn" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={17} /></button></div></header>
-    <section className="welcome-strip"><div><span className="eyebrow">MESA PRIVADA</span><h1>C&D Poker</h1><p>Quien crea la mesa es Señor. Quien entra con el código es Delilah.</p></div></section>
+    <section className="welcome-strip"><div><span className="eyebrow">MESA PRIVADA</span><h1>S&D Poker</h1><p>Quien crea la mesa es Señor. Quien entra con el código es Delilah.</p></div></section>
     <section className="lobby-grid">
       <article className="panel"><div className="panel-icon"><Plus /></div><span className="eyebrow">NUEVA PARTIDA</span><h2>Crear una mesa</h2><p>Abre una sala privada (asiento Señor) y comparte el código.</p>
         <button className="primary-btn" onClick={create} disabled={busy}><Plus size={17} /> CREAR MESA</button></article>
@@ -81,7 +81,7 @@ export default function App() {
       {rooms.map((r) => <button key={r.room_id} className="room-row" onClick={() => setCurrent({ id: r.room_id, code: r.code })}>
         <b>{r.code}</b><span>{r.seat === 1 ? 'Señor' : 'Delilah'} · {r.members}/2 jugadores</span><LogIn size={16} /></button>)}</section>}
     {error && <div className="toast error" role="alert" onClick={() => setError('')}>{error}</div>}
-    <footer className="footer-note"><ShieldCheck size={13} /> Solo fichas virtuales · Sin dinero real · Juego privado C&D</footer>
+    <footer className="footer-note"><ShieldCheck size={13} /> Solo fichas virtuales · Sin dinero real · Juego privado S&D</footer>
   </main>;
 }
 
@@ -162,7 +162,7 @@ function RoomView({ id, code, onLeave, onSignOut }: { id: string; code: string; 
       {s.room.status === 'closed' && <div className="panel"><p className="error-text">La sala está cerrada.</p></div>}
       {tab === 'mesa' && <section className="table-layout">
         <div className="main-column">
-          <div className="room-heading panel"><div><span className="eyebrow">SALA PRIVADA · {s.members.find((m) => m.is_me)?.name.toUpperCase()}</span><h2>Mesa C&D</h2>
+          <div className="room-heading panel"><div><span className="eyebrow">SALA PRIVADA · {s.members.find((m) => m.is_me)?.name.toUpperCase()}</span><h2>Mesa S&D</h2>
             <p>{s.members.length < 2 ? 'Comparte el código para invitar a Delilah.' : `Ciegas ${s.room.sb}/${s.room.bb}`}</p></div>
             <button className="code-pill" onClick={copy} aria-label="Copiar código de invitación"><span>{code}</span>{copied ? <Check size={16} /> : <Copy size={16} />}</button></div>
           <Table s={s} busy={busy || s.room.status === 'closed'} onAct={act} onReady={() => run(() => api.ready(id))} onNewGame={() => run(() => api.newGame(id))} />
@@ -180,7 +180,7 @@ function RoomView({ id, code, onLeave, onSignOut }: { id: string; code: string; 
         <button key={k} className={tab === k ? 'active' : ''} aria-current={tab === k} onClick={() => setTab(k)}><Icon size={18} /><span>{label}</span></button>)}
     </nav>
     {error && <div className="toast error" role="alert" onClick={() => setError('')}>{error}<button aria-label="Cerrar aviso">×</button></div>}
-    <footer className="footer-note"><ShieldCheck size={13} /> Solo fichas virtuales · Sin dinero real · Juego privado C&D</footer>
+    <footer className="footer-note"><ShieldCheck size={13} /> Solo fichas virtuales · Sin dinero real · Juego privado S&D</footer>
   </main>;
 }
 
@@ -193,7 +193,7 @@ function beep() {
 }
 
 function Brand() {
-  return <div className="brand"><div className="brand-mark"><Spade size={23} /></div><div><div className="brand-name">C&D <span>POKER</span></div><div className="brand-sub">PRIVATE TEXAS HOLD'EM</div></div></div>;
+  return <div className="brand"><div className="brand-mark"><Spade size={23} /></div><div><div className="brand-name">S&D <span>POKER</span></div><div className="brand-sub">PRIVATE TEXAS HOLD'EM</div></div></div>;
 }
 
 function SetupScreen() {
