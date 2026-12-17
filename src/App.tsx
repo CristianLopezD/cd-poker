@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Spade, ShieldCheck, Plus, LogIn, Trophy, History as HistIcon, Settings as Cog, Wifi, WifiOff, Copy, Check, LogOut } from 'lucide-react';
+import { Spade, ShieldCheck, Plus, LogIn, Trophy, History as HistIcon, Settings as Cog, Wifi, WifiOff, Copy, Check, LogOut, Share2 } from 'lucide-react';
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import { api, errText, newId, tokens, type ChatMsg, type MyRoom, type RoomRef, type RoomState } from './lib/api';
 import Table from './Table';
@@ -32,6 +32,7 @@ export default function App() {
     }
     if (recovered) list = await api.myRooms();
     setRooms(list);
+    return list;
   }, []);
 
   useEffect(() => {
@@ -44,7 +45,15 @@ export default function App() {
           if (e) throw e;
           session = data.session;
         }
-        await loadRooms();
+        const list = await loadRooms();
+        // Enlace de invitación (?join=CODIGO): entra directo; si ya eres miembro, solo abre la sala. El código se quita de la barra.
+        const code = new URLSearchParams(location.search).get('join')?.trim().toUpperCase();
+        if (code) {
+          history.replaceState(null, '', location.pathname);
+          const mine = list.find((r) => r.code === code);
+          try { if (mine) setCurrent({ id: mine.room_id, code: mine.code }); else if (/^[A-Z2-9]{6}$/.test(code)) enter(await api.joinRoom(code)); }
+          catch (e) { setError(errText(e)); }
+        }
         setReady(true);
       } catch (e) { setFatal(errText(e)); }
     })();
@@ -154,6 +163,11 @@ function RoomView({ id, code, onLeave, onSignOut }: { id: string; code: string; 
     const aid = pending.current.id;
     return run(async () => { const r = await api.act(id, action, amount ?? null, aid); pending.current = null; return r; });
   };
+  const share = async () => {
+    const url = `${location.origin}${location.pathname}?join=${code}`;
+    try { if (navigator.share) await navigator.share({ title: 'S&D Poker', text: 'Te invito a mi mesa', url }); else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); } }
+    catch (e) { if ((e as Error).name !== 'AbortError') setError('No se pudo compartir. Copia el código manualmente.'); }
+  };
   const copy = async () => { try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setError('No se pudo copiar. Copia el código manualmente.'); } };
   const closeRoom = async () => {
     if (!confirm('¿Cerrar la sala? Si hay una mano en curso la perderás.')) return;
@@ -171,7 +185,8 @@ function RoomView({ id, code, onLeave, onSignOut }: { id: string; code: string; 
         <div className="main-column">
           <div className="room-heading panel"><div><span className="eyebrow">SALA PRIVADA · {s.members.find((m) => m.is_me)?.name.toUpperCase()}</span><h2>Mesa S&D</h2>
             <p>{s.members.length < 2 ? 'Comparte el código para invitar a Delilah.' : `Ciegas ${s.room.sb}/${s.room.bb}`}</p></div>
-            <button className="code-pill" onClick={copy} aria-label="Copiar código de invitación"><span>{code}</span>{copied ? <Check size={16} /> : <Copy size={16} />}</button></div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="code-pill" onClick={copy} aria-label="Copiar código de invitación"><span>{code}</span>{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+            <button className="act" onClick={share}><Share2 size={15} /> COMPARTIR ENLACE</button></div></div>
           <Table s={s} busy={busy || s.room.status === 'closed'} onAct={act} onReady={() => run(() => api.ready(id))} onNewGame={() => run(() => api.newGame(id))} />
         </div>
         <aside className="side-column"><Chat messages={chat} onSend={async (t) => { try { await api.sendChat(id, t); await refresh(); } catch (e) { setError(errText(e)); throw e; } }} /></aside>

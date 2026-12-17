@@ -128,9 +128,10 @@ try {
   expect((await pa.locator('.room-heading').innerText()).includes('SEÑOR'), 'el creador ve que es SEÑOR');
 
   // Unirse
-  await pb.getByLabel('Código de sala').fill(code.toLowerCase());
-  await pb.getByRole('button', { name: /ENTRAR/ }).click();
+  expect((await pa.getByRole('button', { name: /COMPARTIR ENLACE/ }).count()) === 1, 'el creador ve el botón COMPARTIR ENLACE');
+  await pb.goto(`http://localhost:${WEB}/?join=${code}`);   // enlace de invitación: entra directo, sin escribir el código
   await pb.locator('.room-heading').waitFor();
+  expect(!pb.url().includes('join='), 'el código se quita de la barra de direcciones');
   expect((await pb.locator('.room-heading').innerText()).includes('DELILAH'), 'quien se une ve que es DELILAH');
   // Código inexistente
   const C = await open('Intruso');
