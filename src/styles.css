@@ -19,3 +19,4 @@
 .poker-table{min-height:460px}.table-center{padding:0 8px}.community-cards{margin:10px 0}.seat-top{top:14px}.seat-bottom{bottom:14px}.dealer{right:-10px;bottom:-4px}
 @media(max-width:600px){.poker-table{min-height:480px}.table-center{transform:scale(.94)}}
 .community-cards .pcard.empty{background:#0003;color:transparent;box-shadow:none;border:1px dashed #c7a25b55}
+.my-hand{text-align:center;margin-top:8px;font-size:12px;color:#cdb98a}.my-hand b{color:var(--gold2)}

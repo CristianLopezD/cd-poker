@@ -126,6 +126,7 @@ try {
   expect((await pa.locator('.hole-row .cards').nth(1).locator('.pcard:not(.back)').count()) === 2, 'A ve sus 2 cartas');
   expect((await pa.locator('.hole-row .cards').nth(0).locator('.pcard.back').count()) === 2, 'A ve las 2 cartas del rival boca abajo');
   expect((await pb.locator('.hole-row .cards').nth(0).locator('.pcard.back').count()) === 2, 'B ve las 2 cartas de A boca abajo');
+  expect(/Llevas: (Pareja|Carta alta)/.test(await pa.locator('.my-hand').first().innerText()), 'preflop: A ve qué lleva ("Llevas: …")');
   await pa.screenshot({ path: join(shots, '03-mesa-preflop-A.png'), fullPage: true }); await pb.screenshot({ path: join(shots, '04-mesa-preflop-B.png'), fullPage: true });
   await noOverflow(pa, 'mesa A'); await noOverflow(pb, 'mesa B');
 
@@ -195,6 +196,7 @@ try {
   }
   await sync(pa); await sync(pb);
   await pa.locator('.result-panel').waitFor();
+  expect(/gana \d+ fichas con .+\(.+:/.test(await pa.locator('.result-panel').innerText()), 'el resultado explica con qué mano se ganó');
   await pa.screenshot({ path: join(shots, '07-resultado-A.png') });
   const res = (await pool.query(`select result->>'type' t, board from cdp.hands`)).rows[0];
   expect(res.t === 'showdown' && res.board.length === 5, 'la mano llega a showdown con 5 cartas comunitarias');

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CircleDollarSign, Crown } from 'lucide-react';
 import type { Hand, Member, RoomState } from './lib/api';
+import { describe } from './lib/hand';
 
 const SUITS: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' };
 const fmt = (n: number) => n.toLocaleString('es-CO');
@@ -37,6 +38,10 @@ export default function Table({ s, busy, onReady, onAct, onNewGame }: {
   const active = h?.status === 'active';
   const board = h?.board ?? [];
   const showdown = res?.type === 'showdown';
+  const mine = h && h.my_cards.length === 2 ? describe([...h.my_cards, ...board]).text : null;
+  const names: Record<number, string> | null = showdown && res!.cards
+    ? Object.fromEntries(s.members.map((m) => [m.seat, describe([...res!.cards![String(m.seat)], ...board]).text])) : null;
+  const nameOf = (seat: number) => s.members.find((m) => m.seat === seat)?.name;
   const oppCards = showdown && opp ? res!.cards?.[String(opp.seat)] : undefined;
 
   let status = '';
@@ -57,7 +62,6 @@ export default function Table({ s, busy, onReady, onAct, onNewGame }: {
         <div className="pot-label"><CircleDollarSign size={17} /> BOTE <b>{fmt(h?.pot ?? 0)}</b></div>
         {h && h.uncalled > 0 && active && <span className="side-pot">Principal {fmt(h.main_pot)} · sin igualar {fmt(h.uncalled)}</span>}
         <span className="table-status" role="status">{status}</span>
-        {showdown && res?.names && <span className="table-status">{s.members.map((m) => `${m.name}: ${res.names![String(m.seat)]}`).join(' · ')}</span>}
         {res?.type === 'fold' && <span className="table-status">Bote {fmt(res.pot)} sin showdown</span>}
       </div>
       {opp && <Seat m={opp} hand={h} pos="top" winner={res?.winner === opp.seat} />}
@@ -65,12 +69,14 @@ export default function Table({ s, busy, onReady, onAct, onNewGame }: {
     </div></div>
 
     <div className="hole-row" aria-label="Cartas">
-      <div><small>{opp ? opp.name.toUpperCase() : 'RIVAL'}</small><div className="cards">{h ? (oppCards ? oppCards.map((c, i) => <Card key={i} c={c} />) : <><Card hidden /><Card hidden /></>) : null}</div></div>
-      <div><small>TUS CARTAS</small><div className="cards">{h ? h.my_cards.map((c, i) => <Card key={i} c={c} />) : null}</div></div>
+      <div><small>{opp ? opp.name.toUpperCase() : 'RIVAL'}</small><div className="cards">{h ? (oppCards ? oppCards.map((c, i) => <Card key={i} c={c} />) : <><Card hidden /><Card hidden /></>) : null}</div>{names && opp && <div className="my-hand"><b>{names[opp.seat]}</b></div>}</div>
+      <div><small>TUS CARTAS</small><div className="cards">{h ? h.my_cards.map((c, i) => <Card key={i} c={c} />) : null}</div>{mine && <div className="my-hand" role="status">Llevas: <b>{mine}</b></div>}</div>
     </div>
 
     {res && <div className="panel result-panel"><span className="eyebrow">RESULTADO</span>
-      <p>{res.winner == null ? 'Empate: el bote se divide.' : `${s.members.find((m) => m.seat === res.winner)?.name} gana ${fmt(res.pot)} fichas.`} Tu balance en la mano: <b>{res.net[String(s.me)] >= 0 ? '+' : ''}{fmt(res.net[String(s.me)])}</b>.</p></div>}
+      <p>{res.type === 'fold' ? `${nameOf(res.folded!)} se retiró. ${nameOf(res.winner!)} gana ${fmt(res.pot)} fichas.`
+        : res.winner == null ? `Empate: el bote se divide. ${s.members.map((m) => `${m.name}: ${names?.[m.seat]}`).join(' · ')}.`
+        : `${nameOf(res.winner)} gana ${fmt(res.pot)} fichas con ${names?.[res.winner]} (${nameOf(3 - res.winner)}: ${names?.[3 - res.winner]}).`} Tu balance en la mano: <b>{res.net[String(s.me)] >= 0 ? '+' : ''}{fmt(res.net[String(s.me)])}</b>.</p></div>}
 
     {active && legal && <div className="panel controls" role="group" aria-label="Acciones">
       <div className="btn-row">

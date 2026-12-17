@@ -122,4 +122,26 @@ console.log('✓ concurrencia C4: unión simultánea → un solo Delilah, el otr
   console.log(`✓ concurrencia C5: la acción de B esperó ${b.ms} ms al bloqueo de A y se ejecutó después (FOR UPDATE efectivo)`);
 }
 console.log('Todas las pruebas de concurrencia pasaron.');
+
+// ── Descripción de mano en pantalla (src/lib/hand.ts) vs evaluador SQL ──
+const { describe } = await import('../src/lib/hand.ts');
+const known = [
+  [['Ks', '2c', '4d', '8h', 'Kd'], 'Pareja de Reyes'], [['Kh', 'Kd'], 'Pareja de Reyes'], [['As', 'Kd'], 'Carta alta: As'],
+  [['8s', '8h', '8d', '2c', '4d', 'Kc', '9h'], 'Trío de Ochos'], [['As', '2c', '3d', '4h', '5s'], 'Escalera al Cinco'],
+  [['9h', '8h', '7h', '6h', '5h', '2c', '2d'], 'Escalera de color al Nueve'], [['As', 'Ks', 'Qs', 'Js', 'Ts'], 'Escalera real'],
+  [['3s', '3h', '3d', '9c', '9d', '9h', '2c'], 'Full de Nueves y Treses'], [['Ah', 'Kh', '9h', '4h', '2h', 'Kc', 'Kd'], 'Color al As'],
+  [['Qs', 'Qh', '4d', '4c', '2h', '9c', '9d'], 'Doble pareja de Reinas y Nueves'], [['7s', '7h', '7d', '7c', '2h'], 'Póker de Sietes'],
+];
+for (const [c, t] of known) check(describe(c).text === t, `descripción: ${c.join(' ')} → esperado "${t}", obtenido "${describe(c).text}"`);
+const deck = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'].flatMap((r) => ['s', 'h', 'd', 'c'].map((u) => r + u));
+const rnd = [];
+for (let i = 0; i < 600; i++) { const d = [...deck].sort(() => Math.random() - 0.5); rnd.push(d.slice(0, [5, 7][i % 2])); }
+// fuerza más manos de categorías raras para que el cotejo no sea solo carta alta/pareja
+for (let i = 0; i < 100; i++) { const r = deck[Math.floor(Math.random() * 52)][0], f = ['s', 'h', 'd', 'c'].sort(() => Math.random() - 0.5);
+  rnd.push([r + f[0], r + f[1], r + f[2], ...[...deck].filter((c) => c[0] !== r).sort(() => Math.random() - 0.5).slice(0, [2, 4][i % 2])]); }
+const sqlCats = q(`select string_agg((cdp.best_hand(string_to_array(h, ' ')) / 759375)::text, ',') from unnest(array[${rnd.map((h) => `'${h.join(' ')}'`).join(',')}]) h`).split(',');
+const diff = rnd.filter((h, i) => describe(h).cat !== Number(sqlCats[i]));
+console.log('  (el servidor solo evalúa 5 o 7 cartas; con 6 su evaluador no está definido y el juego nunca lo usa)');
+check(diff.length === 0, `descripción vs SQL: ${diff.length} discrepancias, p. ej. ${diff[0]?.join(' ')}`);
+console.log(`✓ descripción de mano: ${known.length} casos conocidos y ${rnd.length} manos al azar coinciden con el evaluador SQL`);
 cleanup();
