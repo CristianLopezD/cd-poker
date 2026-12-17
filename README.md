@@ -7,13 +7,24 @@ Señor crea una sala → Delilah entra con el código → juegan desde sus telé
 ## Puesta en marcha (4 pasos)
 
 1. **Supabase → Authentication → Sign In / Providers →** activar **Anonymous Sign-Ins**.
-2. **Supabase → SQL Editor →** pegar y ejecutar, en este orden, `supabase/migrations/20261216000000_cdp_poker_engine.sql` y después `supabase/migrations/20261217000000_cdp_global_tally.sql` (marcador global). Es seguro repetirlas y no tocan tablas antiguas.
+2. **Supabase → SQL Editor →** pegar y ejecutar, en este orden, `supabase/migrations/20261216000000_cdp_poker_engine.sql` después `20261217000000_cdp_global_tally.sql` (marcador global) y por último `20261218000000_cdp_tally_pin.sql` (PIN). Es seguro repetirlas y no tocan tablas antiguas.
 3. Copiar `.env.example` a `.env` y poner la clave **Publishable** (Settings → API Keys) en `VITE_SUPABASE_ANON_KEY`. Nunca la Secret.
 4. `npm install && npm run build`, y publicar la carpeta `dist/` en cualquier hosting estático (por ejemplo Netlify: arrastrar `dist/` a https://app.netlify.com/drop). Las dos variables `VITE_*` deben estar definidas al compilar.
 
 Para probar en local: `npm run dev`. Para probarlo desde el teléfono usa HTTPS (hosting) o `localhost`.
 
 Después de publicar, añade la URL en Supabase → Authentication → URL Configuration.
+
+## PIN para editar «pagadas»
+
+Solo quien conoce el PIN puede cambiar los contadores de pagadas. El PIN se valida en Supabase, no en la página, y su hash **no se guarda en este repositorio**. Se configura una sola vez en el SQL Editor (sustituye por el SHA-256 hexadecimal de tu PIN):
+
+```sql
+insert into cdp.config(key, value) values ('tally_pin_sha256', '<SHA256_DE_TU_PIN>')
+on conflict (key) do update set value = excluded.value;
+```
+
+Para cambiar el PIN, vuelve a ejecutarlo con otro hash. Recomendado: 6 o más dígitos.
 
 ## Cómo funciona (en corto)
 

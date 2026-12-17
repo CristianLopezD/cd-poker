@@ -99,16 +99,30 @@ export function Settings({ s, connected, sound, anim, setSound, setAnim, onClose
   </div>;
 }
 
-// Marcador global (todas las salas): partidas ganadas por cada uno y contador manual de pagadas.
+// Marcador global (todas las salas). Cualquiera lo ve; solo quien conoce el PIN puede cambiar "pagadas".
+// El PIN se valida en el servidor (la página no contiene ni el PIN ni su hash).
 export function Tally({ tick = 0 }: { tick?: number }) {
   const [t, setT] = useState<TallyData | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pin, setPin] = useState<string | null>(null); // solo en memoria: al recargar se vuelve a pedir
+  const [asking, setAsking] = useState(false);
+  const [input, setInput] = useState('');
+  const [msg, setMsg] = useState('');
   useEffect(() => { api.tally().then((d) => { setT(d); setFailed(false); }).catch(() => setFailed(true)); }, [tick]);
+  const unlock = async (e: React.FormEvent) => {
+    e.preventDefault(); if (busy || !input) return;
+    setBusy(true); setMsg('');
+    try {
+      if (await api.tallyUnlock(input)) { setPin(input); setAsking(false); } else setMsg('PIN incorrecto.');
+      setInput('');
+    } catch (err) { setMsg(errText(err)); } finally { setBusy(false); }
+  };
   const adjust = async (seat: Seat, d: 1 | -1) => {
-    if (busy) return;
-    setBusy(true);
-    try { setT(await api.tallyAdjust(seat, d)); } catch { setFailed(true); } finally { setBusy(false); }
+    if (busy || !pin) return;
+    setBusy(true); setMsg('');
+    try { setT(await api.tallyAdjust(seat, d, pin)); }
+    catch (err) { setMsg(errText(err)); if ((err as Error).message === 'WRONG_PIN') setPin(null); } finally { setBusy(false); }
   };
   if (failed) return <p className="status-text">Marcador no disponible por ahora.</p>;
   if (!t) return null;
@@ -117,10 +131,16 @@ export function Tally({ tick = 0 }: { tick?: number }) {
     {t.seats.map((s) => <div className="tally-row" key={s.seat}>
       <b>{s.name}</b>
       <div className="tally-info"><span>Ganó <b>{s.won}</b></span><span>Pagó <b>{s.paid}</b> de {s.lost} perdidas</span></div>
-      <div className="stepper">
+      {pin && <div className="stepper">
         <button aria-label={`Quitar un pago de ${s.name}`} disabled={busy || s.paid === 0} onClick={() => adjust(s.seat, -1)}>−</button>
         <button aria-label={`Sumar un pago de ${s.name}`} disabled={busy} onClick={() => adjust(s.seat, 1)}>+</button>
-      </div>
+      </div>}
     </div>)}
+    {msg && <p className="error-text" role="alert">{msg}</p>}
+    {pin ? <button className="act" onClick={() => setPin(null)}>BLOQUEAR</button>
+      : asking ? <form className="join-form" onSubmit={unlock}>
+          <input type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={32} value={input} onChange={(e) => setInput(e.target.value)} placeholder="PIN" aria-label="PIN" />
+          <button className="primary-btn" disabled={busy || !input}>DESBLOQUEAR</button></form>
+        : <button className="act" onClick={() => { setAsking(true); setMsg(''); }}>EDITAR PAGADAS (PIN)</button>}
   </section>;
 }

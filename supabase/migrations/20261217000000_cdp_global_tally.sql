@@ -30,21 +30,13 @@ begin
     jsonb_build_object('seat', 2, 'name', cdp.seat_name(2), 'won', won2, 'lost', won1, 'paid', p2)));
 end $$;
 
--- Ajuste manual del contador de pagadas de un jugador (+1 / -1). Nunca baja de 0.
-create or replace function public.cdp_tally_adjust(p_seat int, p_delta int) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-begin
-  perform cdp.me();
-  if p_seat not in (1, 2) or p_delta not in (-1, 1) then perform cdp.err('INVALID_ACTION'); end if;
-  update cdp.tally set paid = greatest(paid + p_delta, 0) where seat = p_seat;
-  return public.cdp_tally();
-end $$;
+-- El ajuste manual de 'pagadas' (con PIN) está en 20261218000000_cdp_tally_pin.sql
 
 do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and p.proname in ('cdp_tally', 'cdp_tally_adjust') loop
+           where n.nspname = 'public' and p.proname = 'cdp_tally' loop
     execute format('revoke all on function %s from public, anon', f.sig);
     execute format('grant execute on function %s to authenticated', f.sig);
   end loop;

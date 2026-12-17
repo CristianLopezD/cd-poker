@@ -24,11 +24,12 @@ const cleanup = async () => { try { await browser?.close(); } catch {} server?.c
 sh(['rm', '-f', NAME]);
 if (sh(['run', '-d', '--name', NAME, '-p', `${PG_PORT}:5432`, '-e', 'POSTGRES_PASSWORD=test', 'postgres:16-alpine']).status) throw new Error('docker run');
 for (let i = 0; i < 40; i++) { if (sh(['exec', NAME, 'psql', '-U', 'postgres', '-c', 'select 1']).status === 0) break; await new Promise((r) => setTimeout(r, 500)); }
-for (const f of ['tests/db/00_setup.sql', 'supabase/migrations/20261216000000_cdp_poker_engine.sql', 'supabase/migrations/20261217000000_cdp_global_tally.sql']) {
+for (const f of ['tests/db/00_setup.sql', 'supabase/migrations/20261216000000_cdp_poker_engine.sql', 'supabase/migrations/20261217000000_cdp_global_tally.sql', 'supabase/migrations/20261218000000_cdp_tally_pin.sql']) {
   const r = sh(['exec', '-i', NAME, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], readFileSync(join(root, f), 'utf8'));
   if (r.status) { console.error(r.stderr); await cleanup(); process.exit(1); }
 }
 const pool = new pg.Pool({ connectionString: `postgres://postgres:test@localhost:${PG_PORT}/postgres`, max: 6 });
+sh(['exec', '-i', NAME, 'psql', '-U', 'postgres', '-q'], "insert into cdp.config values ('tally_pin_sha256', cdp.hash_token('2468'));"); // PIN de prueba; el real nunca está en el repo
 
 // ── Shim de Supabase (Auth anónima + RPC) ──
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -94,10 +95,20 @@ try {
   // Marcador global visible en el lobby y contador manual de pagadas
   await pa.getByText('MARCADOR GLOBAL').waitFor();
   expect((await pa.locator('.tally').innerText()).includes('0 partidas jugadas'), 'lobby: marcador global visible (0 partidas jugadas)');
+  expect((await pa.getByRole('button', { name: /Sumar un pago/ }).count()) === 0, 'sin PIN no hay botones para modificar pagadas');
+  const pinHtml = await pa.content();
+  expect(!pinHtml.includes('2468') && !/[0-9a-f]{64}/.test(pinHtml), 'el HTML de la página no contiene el PIN ni ningún hash');
+  await pa.getByRole('button', { name: /EDITAR PAGADAS/ }).click();
+  await pa.getByLabel('PIN').fill('0000'); await pa.getByRole('button', { name: /DESBLOQUEAR/ }).click();
+  await pa.getByText('PIN incorrecto.').waitFor(); ok('PIN incorrecto → mensaje y sigue bloqueado');
+  expect((await pa.getByRole('button', { name: /Sumar un pago/ }).count()) === 0, 'tras PIN incorrecto siguen sin aparecer los botones');
+  await pa.getByLabel('PIN').fill('2468'); await pa.getByRole('button', { name: /DESBLOQUEAR/ }).click();
   await pa.getByRole('button', { name: 'Sumar un pago de Señor' }).click(); await pa.waitForTimeout(400);
-  expect((await pa.locator('.tally-row').first().innerText()).includes('Pagó 1 de 0'), 'contador de pagadas: +1 a Señor se guarda');
+  expect((await pa.locator('.tally-row').first().innerText()).includes('Pagó 1 de 0'), 'con PIN correcto: +1 a Señor se guarda');
   await pa.getByRole('button', { name: 'Sumar un pago de Delilah' }).click(); await pa.getByRole('button', { name: 'Quitar un pago de Delilah' }).click(); await pa.waitForTimeout(400);
-  expect((await pa.locator('.tally-row').nth(1).innerText()).includes('Pagó 0 de 0'), 'contador de pagadas: +1 y −1 a Delilah vuelve a 0');
+  expect((await pa.locator('.tally-row').nth(1).innerText()).includes('Pagó 0 de 0'), 'con PIN correcto: +1 y −1 a Delilah vuelve a 0');
+  await pa.getByRole('button', { name: 'BLOQUEAR' }).click();
+  expect((await pa.getByRole('button', { name: /Sumar un pago/ }).count()) === 0, 'BLOQUEAR vuelve a ocultar los botones');
   await pa.screenshot({ path: join(shots, '00-lobby-marcador.png') }); await noOverflow(pa, 'lobby con marcador');
   // Lobby y creación
   await pa.getByRole('button', { name: /CREAR MESA/ }).waitFor();

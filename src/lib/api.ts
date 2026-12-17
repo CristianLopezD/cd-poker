@@ -43,6 +43,8 @@ const ERRORS: Record<string, string> = {
   GAME_OVER: 'Alguien se quedó sin fichas. Inicia una nueva partida.',
   INVALID_MESSAGE: 'El mensaje debe tener entre 1 y 1000 caracteres.',
   RECOVERY_FAILED: 'No se pudo recuperar el asiento con ese token.',
+  WRONG_PIN: 'PIN incorrecto.',
+  PIN_NOT_SET: 'El PIN todavía no está configurado en Supabase.',
   TOO_MANY_ATTEMPTS: 'Demasiados intentos fallidos. Espera unos minutos.',
   TOO_MANY_ROOMS: 'Tienes demasiadas salas abiertas. Cierra alguna.',
 };
@@ -87,7 +89,9 @@ export const api = {
   chat: (room: string) => rpc<ChatMsg[]>('cdp_get_chat', { p_room: room, p_limit: 100 }),
   ranking: (room: string) => rpc<RankRow[]>('cdp_get_ranking', { p_room: room }),
   tally: () => rpc<Tally>('cdp_tally'),
-  tallyAdjust: (seat: Seat, delta: 1 | -1) => rpc<Tally>('cdp_tally_adjust', { p_seat: seat, p_delta: delta }),
+  tallyUnlock: (pin: string) => rpc<boolean>('cdp_tally_unlock', { p_pin: pin }),
+  tallyAdjust: async (seat: Seat, delta: 1 | -1, pin: string) =>
+    orThrow(await rpc<Tally | { error: string }>('cdp_tally_adjust', { p_seat: seat, p_delta: delta, p_pin: pin })),
   history: (room: string, before: number | null) => rpc<HistoryItem[]>('cdp_get_history', { p_room: room, p_limit: 10, p_before: before }),
 };
 
