@@ -3,7 +3,7 @@ import { Spade, ShieldCheck, Plus, LogIn, Trophy, History as HistIcon, Settings 
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import { api, errText, newId, tokens, type ChatMsg, type MyRoom, type RoomRef, type RoomState } from './lib/api';
 import Table from './Table';
-import { Chat, History, Ranking, Settings } from './Panels';
+import { Chat, History, Ranking, Settings, Tally } from './Panels';
 
 type Conn = 'conectado' | 'reconectando' | 'desconectado';
 const pref = (k: string, d: boolean) => { try { const v = localStorage.getItem('cdp.' + k); return v == null ? d : v === '1'; } catch { return d; } };
@@ -70,6 +70,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="topbar"><Brand /><div className="top-actions"><button className="icon-btn" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={17} /></button></div></header>
     <section className="welcome-strip"><div><span className="eyebrow">MESA PRIVADA</span><h1>S&D Poker</h1><p>Quien crea la mesa es Señor. Quien entra con el código es Delilah.</p></div></section>
+    <Tally />
     <section className="lobby-grid">
       <article className="panel"><div className="panel-icon"><Plus /></div><span className="eyebrow">NUEVA PARTIDA</span><h2>Crear una mesa</h2><p>Abre una sala privada (asiento Señor) y comparte el código.</p>
         <button className="primary-btn" onClick={create} disabled={busy}><Plus size={17} /> CREAR MESA</button></article>

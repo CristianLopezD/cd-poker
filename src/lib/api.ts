@@ -24,6 +24,7 @@ export type RoomRef = { room_id: string; code: string; seat: Seat; recovery_toke
 export type MyRoom = { room_id: string; code: string; seat: Seat; members: number };
 export type ChatMsg = { id: number; seat: Seat; mine: boolean; body: string; created_at: string };
 export type RankRow = { seat: Seat; name: string; played: number; won: number; lost: number; ties: number; chips_net: number; win_pct: number };
+export type Tally = { played: number; seats: { seat: Seat; name: string; won: number; lost: number; paid: number }[] };
 export type HistoryItem = {
   hand_no: number; finished_at: string; dealer: Seat; board: string[]; result: HandResult;
   actions: { seat: Seat; street: string; action: string; amount: number }[];
@@ -85,6 +86,8 @@ export const api = {
   sendChat: (room: string, body: string) => rpc<void>('cdp_send_chat', { p_room: room, p_body: body }),
   chat: (room: string) => rpc<ChatMsg[]>('cdp_get_chat', { p_room: room, p_limit: 100 }),
   ranking: (room: string) => rpc<RankRow[]>('cdp_get_ranking', { p_room: room }),
+  tally: () => rpc<Tally>('cdp_tally'),
+  tallyAdjust: (seat: Seat, delta: 1 | -1) => rpc<Tally>('cdp_tally_adjust', { p_seat: seat, p_delta: delta }),
   history: (room: string, before: number | null) => rpc<HistoryItem[]>('cdp_get_history', { p_room: room, p_limit: 10, p_before: before }),
 };
 

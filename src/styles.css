@@ -20,3 +20,6 @@
 @media(max-width:600px){.poker-table{min-height:480px}.table-center{transform:scale(.94)}}
 .community-cards .pcard.empty{background:#0003;color:transparent;box-shadow:none;border:1px dashed #c7a25b55}
 .my-hand{text-align:center;margin-top:8px;font-size:12px;color:#cdb98a}.my-hand b{color:var(--gold2)}
+.tally{margin:16px 0}.tally-row{display:grid;grid-template-columns:90px 1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:13px;color:#b3aa98}.tally-row>b{font:600 20px 'Cormorant Garamond',serif;color:#eee8dc}.tally-info{display:flex;flex-direction:column;gap:3px}.tally-row b{color:var(--gold2)}.stepper{display:flex;gap:8px}.stepper button{width:44px;height:44px;border-radius:10px;border:1px solid #6b542e;background:#1c1913;color:var(--gold2);font-size:22px}
+@media(max-width:600px){.tally-row{grid-template-columns:70px 1fr auto}}
+.tally h2{font-variant-numeric:lining-nums}

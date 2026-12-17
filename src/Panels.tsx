@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, LogOut, DoorClosed, RefreshCw } from 'lucide-react';
-import { api, errText, type ChatMsg, type HistoryItem, type RankRow, type RoomState } from './lib/api';
+import { api, errText, type ChatMsg, type HistoryItem, type RankRow, type RoomState, type Seat, type Tally as TallyData } from './lib/api';
 import { Card } from './Table';
 
 const hhmm = (v: string) => new Date(v).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
@@ -37,11 +37,11 @@ export function Ranking({ room, tick }: { room: string; tick: number }) {
   useEffect(() => { api.ranking(room).then(setRows).catch((e) => setErr(errText(e))); }, [room, tick]);
   if (err) return <p className="error-text">{err}</p>;
   if (!rows) return <p className="status-text">Cargando…</p>;
-  return <div className="panel"><span className="eyebrow">RANKING</span><h2>Marcador</h2>
+  return <><Tally tick={tick} /><div className="panel"><span className="eyebrow">RANKING</span><h2>Manos de esta sala</h2>
     {rows.every((r) => r.played === 0) && <p>Aún no hay manos terminadas.</p>}
     <div className="table-scroll"><table className="rank"><thead><tr><th>Jugador</th><th>Manos</th><th>Ganadas</th><th>Perdidas</th><th>Empates</th><th>Fichas</th><th>% victoria</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.seat}><td>{r.name}</td><td>{r.played}</td><td>{r.won}</td><td>{r.lost}</td><td>{r.ties}</td>
-        <td>{r.chips_net > 0 ? '+' : ''}{r.chips_net}</td><td>{r.win_pct}%</td></tr>)}</tbody></table></div></div>;
+        <td>{r.chips_net > 0 ? '+' : ''}{r.chips_net}</td><td>{r.win_pct}%</td></tr>)}</tbody></table></div></div></>;
 }
 
 export function History({ room, tick }: { room: string; tick: number }) {
@@ -97,4 +97,30 @@ export function Settings({ s, connected, sound, anim, setSound, setAnim, onClose
       <button className="act" onClick={onSignOut}>CERRAR SESIÓN</button>
     </div>
   </div>;
+}
+
+// Marcador global (todas las salas): partidas ganadas por cada uno y contador manual de pagadas.
+export function Tally({ tick = 0 }: { tick?: number }) {
+  const [t, setT] = useState<TallyData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.tally().then((d) => { setT(d); setFailed(false); }).catch(() => setFailed(true)); }, [tick]);
+  const adjust = async (seat: Seat, d: 1 | -1) => {
+    if (busy) return;
+    setBusy(true);
+    try { setT(await api.tallyAdjust(seat, d)); } catch { setFailed(true); } finally { setBusy(false); }
+  };
+  if (failed) return <p className="status-text">Marcador no disponible por ahora.</p>;
+  if (!t) return null;
+  return <section className="panel tally"><span className="eyebrow">MARCADOR GLOBAL</span>
+    <h2>{t.played} {t.played === 1 ? 'partida jugada' : 'partidas jugadas'}</h2>
+    {t.seats.map((s) => <div className="tally-row" key={s.seat}>
+      <b>{s.name}</b>
+      <div className="tally-info"><span>Ganó <b>{s.won}</b></span><span>Pagó <b>{s.paid}</b> de {s.lost} perdidas</span></div>
+      <div className="stepper">
+        <button aria-label={`Quitar un pago de ${s.name}`} disabled={busy || s.paid === 0} onClick={() => adjust(s.seat, -1)}>−</button>
+        <button aria-label={`Sumar un pago de ${s.name}`} disabled={busy} onClick={() => adjust(s.seat, 1)}>+</button>
+      </div>
+    </div>)}
+  </section>;
 }

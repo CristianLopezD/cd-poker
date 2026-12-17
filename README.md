@@ -7,7 +7,7 @@ Señor crea una sala → Delilah entra con el código → juegan desde sus telé
 ## Puesta en marcha (4 pasos)
 
 1. **Supabase → Authentication → Sign In / Providers →** activar **Anonymous Sign-Ins**.
-2. **Supabase → SQL Editor →** pegar y ejecutar `supabase/migrations/20261216000000_cdp_poker_engine.sql`. Es seguro repetirlo y no toca tablas antiguas.
+2. **Supabase → SQL Editor →** pegar y ejecutar, en este orden, `supabase/migrations/20261216000000_cdp_poker_engine.sql` y después `supabase/migrations/20261217000000_cdp_global_tally.sql` (marcador global). Es seguro repetirlas y no tocan tablas antiguas.
 3. Copiar `.env.example` a `.env` y poner la clave **Publishable** (Settings → API Keys) en `VITE_SUPABASE_ANON_KEY`. Nunca la Secret.
 4. `npm install && npm run build`, y publicar la carpeta `dist/` en cualquier hosting estático (por ejemplo Netlify: arrastrar `dist/` a https://app.netlify.com/drop). Las dos variables `VITE_*` deben estar definidas al compilar.
 
