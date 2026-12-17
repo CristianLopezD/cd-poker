@@ -1,0 +1,55 @@
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_BASE: /cd-poker/
+      # Variables (no secretos) del repositorio: Settings → Secrets and variables → Actions → Variables.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Comprobar variables de Supabase
+        run: |
+          [ -n "$VITE_SUPABASE_URL" ] || { echo "::error::Falta la variable VITE_SUPABASE_URL"; exit 1; }
+          [ -n "$VITE_SUPABASE_ANON_KEY" ] || { echo "::error::Falta la variable VITE_SUPABASE_ANON_KEY (clave Publishable)"; exit 1; }
+          node -e "
+            const k = process.env.VITE_SUPABASE_ANON_KEY;
+            let bad = k.startsWith('sb_secret_');
+            if (k.startsWith('eyJ')) { try { bad = JSON.parse(Buffer.from(k.split('.')[1], 'base64url')).role === 'service_role'; } catch {} }
+            if (bad) { console.log('::error::Esa clave es SECRET/service_role. Usa solo la Publishable/anon.'); process.exit(1); }
+          "
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
